@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#a3e3ee">
-<title>合成动物园 · 弹弹版</title>
+<title>合成动物园 · 超弹版</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#26354a;--ivory:#fff9e3;--gold:#ffd453;--teal:#3fc8a4;--paper:#fffdf1}
@@ -174,7 +174,7 @@ svg{display:block;overflow:visible}
 <g id="mark"></g>
 </svg>
 <svg id="smallLogo" viewBox="0 0 390 82" aria-label="合成动物园" role="img"></svg>
-<span id="edition">弹弹版</span><span id="editionMini">弹弹版</span><button id="spring" class="action full" title="弹一下 · B"><svg viewBox="0 0 36 36" aria-hidden="true"><g stroke="#26354a" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75"><path fill="#68dfad" d="M18 1.8 6.5 13h7v5h9v-5h7Z"/><path fill="none" d="M8 18.5 26 21Q31 22 27 23L9 25Q5 26 9 27L26 29Q31 30 28 31.5L8 33"/></g></svg><span id="springText">弹一下</span><kbd>B</kbd></button>
+<span id="edition">超弹版</span><span id="editionMini">超弹版</span><button id="spring" class="action full" title="弹一下 · B"><svg viewBox="0 0 36 36" aria-hidden="true"><g stroke="#26354a" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75"><path fill="#68dfad" d="M18 1.8 6.5 13h7v5h9v-5h7Z"/><path fill="none" d="M8 18.5 26 21Q31 22 27 23L9 25Q5 26 9 27L26 29Q31 30 28 31.5L8 33"/></g></svg><span id="springText">弹一下</span><kbd>B</kbd></button>
 <section id="stats" class="card" aria-label="计分板">
   <span id="record" hidden>新纪录！</span>
   <div id="pointsBox"><span class="caption"><svg viewBox="0 0 32 32"><use href="#ico-star"/></svg>本局得分</span><span class="num" id="score">0</span></div>
@@ -498,8 +498,8 @@ function fit(){
 }
 
 const store={
- get(key,fallback){try{return JSON.parse(localStorage.getItem('zoo-bounce-v2-'+key))??fallback}catch{return fallback}},
- set(key,v){try{localStorage.setItem('zoo-bounce-v2-'+key,JSON.stringify(v))}catch{}}
+ get(key,fallback){try{return JSON.parse(localStorage.getItem('zoo-spring-v3-'+key))??fallback}catch{return fallback}},
+ set(key,v){try{localStorage.setItem('zoo-spring-v3-'+key,JSON.stringify(v))}catch{}}
 };
 let mute=store.get('mute',false),audio;
 function unlock(){
@@ -552,6 +552,7 @@ let arena, pairs=[],rigs=new Map(),charge=5,hopAt=-4,hush=0;
 let jets=[],stamp=-2;
 const surface=new Map();
 const chargeMax=5;
+const windup=13*dt;
 function updateSpring(){
  const full=charge===chargeMax;
  $('spring').classList.toggle('full',full);
@@ -664,7 +665,7 @@ function burst(x,y,r,i,loud=false){
 function popAround(p,strength){
  const near=R[p.l]*1.32+44;
  for(const a of pieces){
-  if(a===p||a.dead)continue;
+  if(a===p||a.dead||a.wind)continue;
   const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy)||1;
   if(d>near+R[a.l]) continue;
   const force=(1-d/(near+R[a.l]))*strength;
@@ -683,11 +684,31 @@ function merge(a,b){
   float(x,y,'鹿王派对 +888','#ffce28',27,1.6);
   burst(x,y,120,MAX,true);playMerge(MAX);wobb=6;return;
  }
- const p=addPiece(l,x,y,clamp((a.vx+b.vx)*.27,-152,152),-Math.min(375,238+l*15+combo*9),true);
- scoreIt(value[l]);playMerge(l);popAround(p,Math.min(295,127+combo*36));
- float(p.x,p.y-R[l]*.31,combo>1?combo+' 连！ +'+value[l]:'+'+value[l],combo>1?'#ffcb27':'#fff9bd',combo>1?28:25,.86);
+ // The new body occupies the contact site as the two stickers fold together.
+ const p=addPiece(l,x,Math.max(y,12-art[l].high),0,0,true);
+ const pose=q=>({x:q.x,y:q.y,angle:q.angle});
+ p.wind={from:[pose(a),pose(b)],chain:combo,spin:p.spin,dx:clamp((a.vx+b.vx)*.18,-103,103)};
+ rigs.get(p).setAngularVelocity(0);p.spin=0;
+ scoreIt(value[l]);tone(310,127,.095,.055);
+}
+function launch(p){
+ const {chain,spin,dx}=p.wind,l=p.l;
+ p.wind=null;p.launch=t;
+ const body=rigs.get(p);
+ // Leave room under the warning line, even when a chain starts high up in a pile.
+ const rise=Math.min(182,142+3*l+9*Math.min(4,chain-1),Math.max(14,p.high-LINE-18),Math.max(0,p.high-12));
+ p.room=clamp((p.high-6)/Math.max(40,art[l].h*.44),0,1);
+ const vy=-Math.sqrt(2*GRAVITY*rise);
+ body.setAwake(true);
+ body.setLinearVelocity(V(clamp(dx+body.getLinearVelocity().x*M*.18,-125,125)/M,vy/M));
+ body.setAngularVelocity(spin*(l>=7?.5:.88)*p.room);
+ p.hit=-5;syncBody(p);
+ playMerge(l);tone(130,480+l*16,.18,.05,0,'sine');
+ popAround(p,Math.min(330,170+chain*34));
+ const offset=Math.min(108,art[l].w*.6+22)*(p.x<W/2?1:-1);
+ float(p.x+offset,p.y-R[l]*.31,chain>1?chain+' 连！ +'+value[l]:'+'+value[l],chain>1?'#ffcb27':'#fff9bd',chain>1?28:25,.86);
  if(l===MAX)float(W/2,310,'合成长颈鹿！','#ffcf2f',36,1.9);
- burst(p.x,p.y,p.r,l,l>=8);wobb=Math.min(5,l*.47+combo*.58);
+ burst(p.x,p.y,p.r,l,l>=8);blast(p.x,p.low,0,-1,.96);wobb=Math.min(5,2+l*.32+chain*.42);
  if(!reduced){
   const tile=document.querySelectorAll('#ladder img')[l];
   tile?.animate([{transform:'scale(1)'},{transform:'rotate(-13deg) scale(1.35)'},{transform:'rotate(5deg) scale(.95)'},{transform:'none'}],{duration:390});
@@ -706,7 +727,7 @@ function contact(pair){
  const a=b1.getUserData(),b=b2.getUserData();
  if(a?.dead||b?.dead){pair.setEnabled(false);return}
  if(a&&b&&a.l===b.l){
-  if((!a.merged||t-a.born>.07)&&(!b.merged||t-b.born>.07)){
+  if(!a.wind&&!b.wind){
    a.dead=b.dead=true;pairs.push([a,b]);pair.setEnabled(false);return;
   }
   pair.setRestitution(.025);return
@@ -717,7 +738,7 @@ function contact(pair){
  const av=b1.getLinearVelocityFromWorldPoint(pt),bv=b2.getLinearVelocityFromWorldPoint(pt);
  const speed=((av.x-bv.x)*n.x+(av.y-bv.y)*n.y)*M;
  const wall=!a||!b;
- const soft=(a&&a.merged&&t-a.born<.115)||(b&&b.merged&&t-b.born<.115);
+ const soft=a?.wind||b?.wind;
  const kick=clamp((speed-78)/490,0,1);
  const factor=wall?(Math.abs(n.x)>.9?.67:.53):.61;
  pair.setRestitution(soft?.05:kick*factor*(speed<950?.84:1));
@@ -734,13 +755,18 @@ function respond(p,h){
  const body=rigs.get(p),vel=body.getLinearVelocity();
  const {nx,ny,speed,x,y,wall}=h,anchored=p.ever&&Math.hypot(p.vx,p.vy)<95;
  const incoming=Math.max(0,-nx*p.vx-ny*p.vy);
- const power=clamp(speed/1080,.19,1)*(anchored?.47:1);
+ const landing=p.launch!=null&&t-p.launch<1.15&&t-p.launch>.19&&ny<-.32&&incoming>385&&!p.rebounded;
+ const power=clamp(speed/1080+(landing?.21:0),.19,1)*(anchored?.47:1);
  squish(p,nx,ny,power,x,y);
  if(speed>406&&!anchored)blast(x,y,nx,ny,power);
  if(incoming>385&&ny<-.32&&t-p.bounced>.175){
   // Give an off-centre landing a bit of cartoon lift even when it took most of the force as spin.
   const highJump=!p.ever&&p.l<5;
-  const rise=Math.min(920,incoming*(highJump?(wall?.594:.552):(wall?.5:.48))*(.72+.28*(-ny)));
+  let rise=Math.min(920,incoming*(highJump?(wall?.594:.552):(wall?.5:.48))*(.72+.28*(-ny)));
+  if(landing){
+   p.rebounded=true;
+   rise=Math.max(rise,Math.min(570,incoming*.65));
+  }
   const twist=clamp((x-p.x)/p.r,-1,1);
   const vx=vel.x*M,vy=vel.y*M;
   body.setLinearVelocity(V(clamp(vx+(Math.abs(vx)<60?nx*95-twist*47:0),-595,595)/M,Math.min(vy,-rise)/M));
@@ -760,6 +786,7 @@ function physics(){
  t+=dt;cooldown=Math.max(0,cooldown-dt);rescueWait=Math.max(0,rescueWait-dt);
  hush=Math.max(0,hush-dt);wobb=Math.max(0,wobb-dt*14);
  if(keyLeft!==keyRight)limitAim(aim+dt*305*(keyLeft?-1:1));
+ for(const p of pieces)if(p.wind&&t-p.born>=windup-1e-7)launch(p);
  thuds.clear();
  arena.step(dt,9,5);
  for(const [p,hit] of thuds)respond(p,hit);
@@ -838,8 +865,31 @@ function sticker(c,l){
 }
 function drawCritter(c,b){
  const age=t-b.born,u=t-b.hit;
+ if(!reduced&&b.wind){
+  const f=clamp(age/windup,0,1),s=f*f*(3-2*f);
+  const floorOffset=art[b.l].low*.38;
+  if(f<.78){
+   const k=clamp(s*1.35,0,1);
+   for(const prev of b.wind.from){
+    c.save();
+    c.translate(prev.x+(b.x-prev.x)*k,prev.y+(b.y+floorOffset-prev.y)*k);
+    c.globalAlpha=clamp((.78-f)/.32,0,1);
+    c.scale(1-.22*k,1-.62*k);c.rotate(prev.angle);
+    sticker(c,b.l-1);c.restore()
+   }
+  }
+  if(f>.33){
+   const k=clamp((f-.33)/.67,0,1);
+   c.save();c.translate(b.x,b.y+floorOffset);
+   c.globalAlpha=Math.min(1,k*2);
+   c.scale(.53+.81*k,.52+.13*Math.sin(k*Math.PI));
+   c.rotate(b.angle);sticker(c,b.l);c.restore()
+  }
+  return
+ }
  c.save();c.translate(b.x,b.y);
  if(!reduced){
+  const zip=t-(b.launch??-10);
   // Deform along the latest contact normal, anchoring the patch at the point of impact.
   if(u<.52){
    const a=Math.atan2(b.ny,b.nx);
@@ -848,13 +898,16 @@ function drawCritter(c,b){
    const drag=clamp((b.vx*b.nx+b.vy*b.ny)*u,0,24)*Math.pow(Math.max(0,1-u/.105),1.35)*b.power;
    c.rotate(a);c.translate(-Math.max(0,flatten)*foot-drag,0);
    c.scale(1-flatten,1+flatten*.7);c.rotate(-a);
+  }else if(zip<.54){
+   // The first upstroke uncoils quickly, then settles with two softer oscillations.
+   const stretch=.48*Math.cos(zip*33)*Math.exp(-zip*7.6);
+   const pulse=1+.14*Math.sin(Math.min(1,zip/.19)*Math.PI);
+   const room=b.room??1;
+   c.translate(0,Math.max(0,stretch)*art[b.l].low);
+   c.scale((1+stretch*.71)*pulse,1+((1-stretch)*pulse-1)*(stretch>0?1:room))
   }else if(Math.abs(b.vy)>190){
    const length=clamp((Math.abs(b.vy)-190)/1150,0,1)*.14;
    c.scale(1-length*.62,1+length)
-  }
-  if(b.merged&&age<.5){
-   const swell=1-.57*Math.cos(age*29)*Math.exp(-age*9);
-   c.scale(swell,swell)
   }
  }
  c.rotate(b.angle);sticker(c,b.l);c.restore()
