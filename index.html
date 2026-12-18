@@ -2,9 +2,16 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>
+// GitHub Pages 共用排行榜时，在下方填写计分服务的 HTTPS 根地址，不含 /api。与服务同站部署或离线试玩时留空。
+const SCORE_ORIGIN = "";
+const SCORE_API = SCORE_ORIGIN.trim().replace(/\/+$/, "");
+const SCORE_LOCAL = location.protocol === "file:" || !SCORE_API;
+const SCORE_STORE = "zoo-ranking-v1/" + location.pathname + "/" + (SCORE_LOCAL ? "local" : SCORE_API || "same") + "/";
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#a3e3ee">
-<title>合成动物园 · 超弹版</title>
+<title>合成动物园 · 超弹排行榜</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#26354a;--ivory:#fff9e3;--gold:#ffd453;--teal:#3fc8a4;--paper:#fffdf1}
@@ -140,6 +147,67 @@ svg{display:block;overflow:visible}
 #description .steps p{margin:8px 0}
 @media(max-height:680px){#description .steps{font-size:14px}#panel{padding:19px}#actions{margin-top:14px}}
 
+
+#stats{top:215px;height:158px;padding:8px 16px}
+#score{margin:3px 0 6px;line-height:60px}
+#bestBox{padding-top:8px}
+#chart{position:absolute;top:390px;left:1px;width:237px;min-height:44px;gap:9px;font-size:19px;padding:6px 12px;letter-spacing:2px;background:#83ddfa}
+#chart svg{width:25px;height:25px}
+#chart .go{position:absolute;right:16px;top:10px;width:18px;height:18px}
+#upcoming{top:472px;height:138px;padding:18px 7px 4px}
+#nextPic{height:86px;width:110px}
+#nextName{margin-top:-3px;font-size:16px}
+#nst2{top:88px}
+.compact #bestBox span{visibility:hidden}
+.compact #chart{left:150px;top:72px;z-index:3;width:130px;min-height:31px;height:32px;border-width:2px;box-shadow:0 2px var(--ink);padding:0;gap:4px;font-size:16px;letter-spacing:.6px;line-height:19px;border-radius:14px}
+.compact #chart svg{width:18px;height:18px}
+.compact #chart .go{position:static;width:14px;height:14px}
+.compact #bestBox{gap:9px}
+.compact #best{font-size:26px}
+#panel:has(#ranks){padding:21px 18px 22px;width:min(406px,94vw)}
+#panel:has(#ranks) #title{margin-bottom:11px}
+#panel:has(#ranks) #actions{margin-top:15px}
+#ranks{color:var(--ink);font-weight:800;line-height:1.55}
+#ranks p{font-size:14px;margin:7px 0}
+#ranks .sub{color:#705e47;font-size:13px;font-weight:600}
+#ranks button{font-size:14px;font-weight:850}
+#ranks input{font:inherit;background:white;color:var(--ink);border:2px solid var(--ink);outline:none;touch-action:auto;user-select:text;-webkit-user-select:text}
+#ranks input[type=text]{width:100%;padding:10px 12px;font-size:16px;border-radius:12px}
+#ranks input[type=text]:focus{box-shadow:0 0 0 3px #66d7b1}
+#ranks input[type=checkbox]{accent-color:#007f58;flex:0 0 19px;height:19px;margin:1px 7px 0 0}
+#ranks .rule{display:flex;text-align:left;font-weight:600;font-size:13px;margin:14px 0;align-items:flex-start;cursor:pointer}
+#ranks .tag{font-size:12px;display:inline-block;line-height:24px;padding:0 9px;border-radius:13px;background:#c3f2e1}
+#ranks .summary{border:2.5px solid;border-radius:16px;display:flex;gap:10px;align-items:center;background:#ffeb9c;padding:9px 12px;text-align:left;margin:10px 0}
+#ranks .summary svg{width:38px;height:38px;flex:none}
+#ranks .summary strong{font-size:23px;letter-spacing:-.5px;font-weight:950;font-variant-numeric:tabular-nums}
+#ranks .summary small{font-size:12px;font-weight:650;display:block}
+#ranks .titleName{flex:1;overflow:hidden;font-size:15px}
+#ranks .titleName div,#ranks .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#ranks .tools{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:13px;color:#695637}
+#ranks .plain{color:#12665b;padding:5px 3px;text-decoration:underline;text-underline-offset:3px}
+#ranks .bad{color:#a33e2a}
+#ranks .list{max-height:min(306px,37vh);max-height:min(306px,37dvh);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;padding-right:1px;margin:2px 0 7px}
+#ranks .row{display:grid;grid-template-columns:33px 1fr max-content;align-items:center;gap:8px;font-size:15px;min-height:45px;width:100%;border-bottom:1.5px dashed #ead7ae;padding:4px 7px;text-align:left}
+#ranks .row.my{background:#cff7e7;border-radius:11px;border-color:transparent}
+#ranks .who i{font-size:11px;font-style:normal;display:inline-block;background:#196554;color:white;padding:1px 5px;border-radius:6px;margin-left:6px;vertical-align:2px}
+#ranks .pts{font:900 17px/1.2 Arial;color:#a94718;letter-spacing:-.2px}
+#ranks .place{margin:auto;color:#786952;width:28px;text-align:center;font:bold 15px/25px Arial}
+#ranks .place.top{color:var(--ink);border-radius:50%;border:2px solid;height:28px;line-height:23px;background:#ffcf49;box-shadow:inset 0 3px #fff9,0 2px var(--ink)}
+#ranks .place.p2{background:#d2e1ec}
+#ranks .place.p3{background:#ffab71}
+#ranks .blank{background:#fff5d8;border:2px dashed #e5c986;border-radius:15px;padding:13px;margin:4px 0}
+#ranks .blank svg{width:54px;height:54px;margin:0 auto 7px;transform:rotate(-8deg)}
+#ranks .wx{background:#157753;border-radius:12px;color:white;padding:9px;display:flex;width:100%;margin:10px 0}
+#ranks .left{text-align:left}
+#ranks .wide{font-size:16px;padding:10px 0}
+#ranks [role=status]{font-size:13px;color:#a7391a;white-space:normal;font-weight:650;margin:6px 0}
+#ranks .picker{display:flex;justify-content:space-between;width:100%;border-radius:10px;background:#f9ebc5;margin-bottom:5px;padding:11px 13px}
+#ranks .picker span{max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ranks .picker:disabled{background:#c7f6e6;color:var(--ink)}
+#ranks .picker i{font-style:normal;color:#775226}
+#actions button:disabled{opacity:.6}
+@media(max-height:630px){#ranks .list{max-height:28dvh}#ranks .summary{margin:6px 0;padding:6px 9px}}
+
 </style>
 </head>
 <body>
@@ -180,6 +248,7 @@ svg{display:block;overflow:visible}
   <div id="pointsBox"><span class="caption"><svg viewBox="0 0 32 32"><use href="#ico-star"/></svg>本局得分</span><span class="num" id="score">0</span></div>
   <div id="bestBox"><span><svg viewBox="0 0 32 32"><use href="#ico-cup"/></svg>最高分</span><b class="num" id="best">0</b></div>
 </section>
+<button id="chart" class="action" title="排行榜" aria-label="打开排行榜"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#ico-cup"/></svg>排行榜<svg class="go" viewBox="0 0 32 32" aria-hidden="true"><use href="#ico-arrow"/></svg></button>
 <section id="upcoming" class="card">
   <div class="tab">下一个</div>
   <svg class="nextStar" viewBox="0 0 32 32"><use href="#ico-spark"/></svg><svg id="nst2" class="nextStar" viewBox="0 0 32 32"><use href="#ico-spark"/></svg>
@@ -498,8 +567,8 @@ function fit(){
 }
 
 const store={
- get(key,fallback){try{return JSON.parse(localStorage.getItem('zoo-spring-v3-'+key))??fallback}catch{return fallback}},
- set(key,v){try{localStorage.setItem('zoo-spring-v3-'+key,JSON.stringify(v))}catch{}}
+ get(key,fallback){try{return JSON.parse(localStorage.getItem(SCORE_STORE+key))??fallback}catch{return fallback}},
+ set(key,v){try{localStorage.setItem(SCORE_STORE+key,JSON.stringify(v))}catch{}}
 };
 let mute=store.get('mute',false),audio;
 function unlock(){
@@ -647,7 +716,7 @@ function drop(){
 }
 function scoreIt(points){
  score+=points;
- if(score>best){best=score;store.set('best',best)}
+ if(score>best){best=score;store.set('best',best);ranked.record(best)}
  updatePanel(true)
 }
 function float(x,y,words,color,size=25,duration=.92){
@@ -1033,7 +1102,7 @@ function frame(now){
 }
 function clearKeys(){keyLeft=keyRight=false;held=null}
 function snapshot(){
- if(!total||mode==='over'){store.set('round',null);return}
+ if(!total||mode==='over'||ranked.finished){store.set('round',null);return}
  store.set('round',{score,startBest,active,next,aim,pieces,t,total,level,rescue,comboBest,danger,charge});
 }
 function restore(){
@@ -1047,6 +1116,7 @@ function resume(){
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
 }
 function newGame(allowRestore=false){
+ ranked.finished=false;
  pieces=[];t=anim=accum=level=cooldown=total=score=danger=rescueWait=wobb=combo=comboBest=serial=0;
  lastMerge=-99;rings.length=flashes.length=confetti.length=0;
  startBest=best;rescue=1;charge=chargeMax;aim=W*.5;active=next=2;
@@ -1069,7 +1139,7 @@ function modal(name,title,content,actions,onClose=resume){
  $('actions').lastChild?.focus({preventScroll:true});
 }
 function help(){
- const classic=location.protocol==='https:'?'<p><a id="classic" href="/classic/">回到圆球版</a></p>':'';
+ const classic='<p>点奖杯查看排行榜，可自愿参加。</p>';
  modal('help','怎么玩？','<div class="steps"><p><b>瞄准投放</b>　点击或拖动后松手。动物会顺着轮廓翻滚，撞到同类就合成！</p><p><b>全体弹一下</b>　按黄色弹簧键，让整堆动物跳起来。每合成 5 次充满一次弹力。</p><p><b>小心红线</b>　堆得太高，持续越线就会结算。每局可以救场一次，清掉最上层。</p><p><b>终极合成</b>　两只长颈鹿相碰，得 888 分，并补满弹力和救场机会。</p>'+(compact?'':'<p>← → 移动，空格投放，B 弹一下，P 暂停，R 重开。</p>')+classic+'</div>',[['知道了',resume]])
 }
 function catalog(){
@@ -1099,8 +1169,9 @@ function saveMe(){
  tone(370,800,.29,.07);float(W/2,270,'救场成功','#85ffd3',27);resume();snapshot()
 }
 function endGame(){
+ ranked.finished=true;ranked.flush();
  modal('over',score>startBest?'新纪录！':'本局结束',
-  '<img class="hero" src="'+thumbs[level]+'"><b>本局得分</b><span class="result">'+score+'</span><p>最高分 '+best+'　·　最高连击 '+comboBest+'</p><p>投放 '+total+' 次，最高合到 <b>'+labels[level]+'</b></p>',[['再来一局',()=>newGame()]],null);
+  '<img class="hero" src="'+thumbs[level]+'"><b>本局得分</b><span class="result">'+score+'</span><p>最高分 '+best+'　·　最高连击 '+comboBest+'</p><p>投放 '+total+' 次，最高合到 <b>'+labels[level]+'</b></p>',[['排行榜',()=>ranked.open(true)],['再来一局',()=>newGame()]],null);
  snapshot()
 }
 function finishRound(){
@@ -1156,6 +1227,7 @@ document.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(k==='Space'||k==='Enter'){e.preventDefault();drop()}
  if(k==='KeyB')hop();
+ if(k==='KeyL')ranked.open();
  if(k==='KeyR')askRestart();
  if(k==='Escape'||k==='KeyP')pause()
 });
@@ -1167,12 +1239,242 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&mode!=='init'){snapshot();if(total&&mode==='play')pause()}
 });
 window.addEventListener('resize',()=>{if(mode!=='init'){fit();updatePanel();draw()}});
+const ranked=(()=>{
+ const local=SCORE_LOCAL,service=SCORE_API;
+ const shared=!!service&&!local&&service!==location.origin;
+ const key='board-v1';
+ const clock=()=>Date.now();
+ let state=null,source=0,sending=false,queued=0,requestId=0,atEnd=false,busy=false;
+ const owner=()=>store.get('rankOwner','');
+ const format=n=>String(n??0).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+ const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+ const valid=n=>n.length&&Array.from(n).length<=14&&!/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>&]/.test(n);
+ const nameError='请填 1 到 14 个字，避免特殊符号';
+ function localCall(action,body){
+  const box=store.get(key,{rows:[],id:''}),rows=box.rows;
+  let me=rows.find(x=>x.key===box.id);
+  if(action==='join'){
+   if(me)throw Error('请先切换玩家');
+   me={name:body.name,key:crypto.randomUUID?.()||String(clock()),best:body.score,stamp:clock()};
+   box.id=me.key;rows.push(me)
+  }else if(action==='select'){
+   me=rows.find(x=>x.key===body.key);box.id=me?.key||''
+  }else if(action==='score'||action==='remove'||action==='rename'){
+   if(!me||body.key!==me.key)throw Error('玩家已切换，请刷新');
+   if(action==='score'&&body.score>me.best){me.best=body.score;me.stamp=clock()}
+   if(action==='rename')me.name=body.name;
+   if(action==='remove'){box.rows=rows.filter(x=>x!==me);box.id='';me=null}
+  }
+  if(!['rank','me'].includes(action)){
+   box.check=crypto.randomUUID?.()||String(clock());store.set(key,box);
+   if(store.get(key,null)?.check!==box.check)throw Error('浏览器未允许保存，请检查存储设置')
+  }
+  const sorted=box.rows.filter(x=>x.best>0).sort((a,b)=>b.best-a.best||a.stamp-b.stamp);
+  let rank=0;
+  const view=sorted.map((x,i)=>{
+   if(!i||x.best!==sorted[i-1].best)rank=i+1;
+   return {name:x.name,best:x.best,rank,self:x===me}
+  });
+  return {me:me?{...me,rank:view.find(x=>x.self)?.rank||0}:null,rows:view,total:view.length,people:box.rows}
+ }
+ async function api(action,body={},keepalive=false){
+  if(local)return localCall(action,body);
+  if(shared){
+   const controller=new AbortController(),stop=setTimeout(()=>controller.abort(),9000);
+   try{
+    if(!/^https:\/\//i.test(service)&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(service))throw Object.assign(Error('计分服务地址需要使用 HTTPS'),{display:true});
+    let pass=store.get('rankPass','');
+    if(action==='join'&&!pass){
+     pass=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+     store.set('rankPass',pass);
+     if(store.get('rankPass','')!==pass)throw Object.assign(Error('请允许浏览器保存上榜身份'),{display:true})
+    }
+    const response=await fetch(service+'/api/'+action,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',keepalive,signal:controller.signal,
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,pass})});
+    const result=await response.json();
+    if(!response.ok)throw Object.assign(Error(result.message||'暂时无法同步'),{display:true});
+    if(action==='remove')store.set('rankPass','');
+    return result
+   }catch(e){if(e.display)throw e;throw Error('暂时无法同步，成绩仍保存在本机')}
+   finally{clearTimeout(stop)}
+  }
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8500);
+  try{
+   const opts={signal:ctrl.signal,credentials:'same-origin',cache:'no-store',keepalive};
+   if(!['rank','me'].includes(action))Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json','X-Zoo-Game':'1'},body:JSON.stringify(body)});
+   const resp=await fetch('/api/'+action,opts);
+   const result=await resp.json();
+   if(!resp.ok)throw Object.assign(Error(result.message||'暂时无法同步'),{display:true});
+   return result
+  }catch(e){if(e.display)throw e;throw Error('连接不上排行榜，成绩仍保存在本机')}
+  finally{clearTimeout(timer)}
+ }
+ function decorate(){
+  $('chart').title=state?.me?'排行榜 · '+state.me.name:'查看排行榜';
+  $('best').title=state?.me?state.me.name+' 的最高分':'本机最高分'
+ }
+ function adopt(data,kind='load'){
+  const old=owner(),now=data.me?.key||'';
+  state=data;
+  if(kind==='switch'||kind==='clear'||(old!==now&&kind!=='join')){
+   clearTimeout(source);source=0;queued=0;
+   store.set('rankOwner',now);best=state.me?.best||0;
+   store.set('best',best);store.set('round',null);
+   if(mode!=='init'&&(old||kind==='switch'||kind==='clear')){
+    atEnd=false;newGame()
+   }else {startBest=best;updatePanel()}
+  }else{
+   store.set('rankOwner',now);
+   best=Math.max(best,state.me?.best||0);
+   store.set('best',best);updatePanel()
+  }
+  decorate()
+ }
+ function record(n){
+  if(!owner())return;
+  queued=Math.max(queued,n);
+  if(!source)source=setTimeout(()=>{source=0;flush()},local?0:850)
+ }
+ async function flush(leaving=false){
+  const who=owner();
+  if(!who||!state?.me||state.me.key!==who||best<=state.me.best||sending&&!leaving)return;
+  const target=best;queued=0;
+  if(!leaving)sending=true;
+  try{
+   const saved=await api('score',{score:target,key:who},leaving);
+   if(owner()===who&&state?.me?.key===who){
+    state.me.best=Math.max(state.me.best,saved.me?.best||target);
+    best=Math.max(best,state.me.best);store.set('best',best);updatePanel()
+   }
+  }catch{if(!leaving&&owner()===who&&!source)source=setTimeout(()=>{source=0;flush()},15000)}
+  finally{if(!leaving){sending=false;if(queued>target)record(queued)}}
+ }
+ const back=()=>{requestId++;atEnd?endGame():resume()};
+ const exitLabel=()=>atEnd?'返回结算':'继续游戏';
+ function windowBox(title,inner,actions,close=back){
+  requestId++;
+  modal('rank',title,'<div id="ranks">'+inner+'<div role="status" id="rankNotice" aria-live="polite"></div></div>',actions,close)
+ }
+ const note=str=>{if($('rankNotice'))$('rankNotice').textContent=str};
+ const hook=(id,fn)=>{const el=$(id);if(el)el.onclick=fn};
+ function render(){
+  const {me,rows,total,people,pending}=state;
+  const chosen=me?esc(me.name):'本机最佳';
+  let position=me?.rank?'第 '+me.rank+' 名':me?'得分后自动上榜':local?'选个昵称参加比赛':'自愿参加，游客也能玩';
+  if(me&&best>me.best)position='待同步，稍后自动重试';
+  const list=rows.length?rows.map(row=>
+   '<div class="row'+(row.self?' my':'')+'"><span class="place '+(row.rank<=3?'top p'+row.rank:'')+'">'+row.rank+'</span><span class="who">'+esc(row.name)+(row.self?'<i>我</i>':'')+'</span><span class="pts">'+format(row.best)+'</span></div>').join(''):
+   '<div class="blank">'+icons('cup')+'还没人上榜<p class="sub">合成得分，来拿第一个冠军吧！</p></div>';
+  const tools=(local&&people?.length?'<button id="switchRank" class="plain">换人玩</button>':'')+
+    (me?'<button id="editRank" class="plain">管理我的记录</button>':'');
+  const caption=local?(location.protocol==='file:'?'仅此浏览器 · 可多人轮流玩':'本机榜 · 尚未连接计分服务'):'共享榜 · 每人只取最高分';
+  windowBox('排行榜',
+   '<span class="tag">'+caption+'</span><div class="summary">'+icons('cup')+'<div class="titleName"><div>'+chosen+'</div><small>'+position+'</small></div><strong>'+format(me?Math.max(best,me.best):best)+'</strong></div>'+
+   '<div class="tools"><span>共 '+total+' 人'+(total>rows.length?' · 前 '+rows.length+' 名':'')+'</span><button class="plain" id="refreshRank">刷新</button></div><div class="list">'+list+'</div><div class="tools">'+tools+'</div>',
+   me?[[exitLabel(),back]]:[[exitLabel(),back],[pending?'确认昵称':'我要上榜',()=>enroll(false)]]);
+  hook('editRank',()=>enroll(true));hook('switchRank',switchUser);hook('refreshRank',openAgain);
+  if(location.hash==='#wx-failed'){note('微信授权未完成，可以改用自填昵称');history.replaceState(null,'',location.pathname)}
+ }
+ async function openAgain(){
+  if(local){adopt(localCall('rank',{}));render();return}
+  windowBox('排行榜','<p class="wide">正在读取最高分…</p>',[[exitLabel(),back]]);
+  const id=requestId;
+  try{
+   await flush();const data=await api('rank');
+   if(id!==requestId||mode!=='rank')return;
+   adopt(data);
+   if(location.hash==='#wx-ready'){
+    history.replaceState(null,'',location.pathname);
+    if(data.pending){enroll(false);return}
+   }
+   render()
+  }catch(err){
+   if(id!==requestId||mode!=='rank')return;
+   windowBox('排行榜','<div class="blank">'+icons('cup')+'<p>'+esc(err.message)+'</p></div>',[[exitLabel(),back],['再试一次',openAgain]])
+  }
+ }
+ function open(end=false){
+  if(mode==='init')return;
+  atEnd=end;openAgain()
+ }
+ async function submit(action,body,kind){
+  if(busy)return;
+  busy=true;
+  const id=requestId;
+  const buttons=[...$('panel').querySelectorAll('button')];
+  buttons.forEach(b=>b.disabled=true);
+  const prior=closeDialog;closeDialog=null;
+  try{
+   const d=await api(action,body);
+   if(action==='wechat'){
+    if(new URL(d.url).origin!=='https://open.weixin.qq.com')throw Error('微信登录地址异常');
+    snapshot();location.assign(d.url);return
+   }
+   adopt(d,kind);render()
+  }catch(e){if(id===requestId)note(e.message)}
+  finally{busy=false;buttons.forEach(b=>b.disabled=false);if(id===requestId)closeDialog=prior}
+ }
+ function enroll(edit){
+  const {me,wx,pending}=state;
+  const initial=edit?me.name:pending?.name||'';
+  const verb=edit?'保存昵称':local?'保存并上榜':'同意并上榜';
+  const show=local?'昵称和成绩只保存在这个浏览器，使用同一设备的人都可以查看和切换。':
+   '同意向能打开游戏的人展示我的昵称和最高分，之后自动更新。可在「管理我的记录」删除。';
+  const detail=local?'':edit?'':pending?'用微信身份区分玩家，昵称可以修改。微信标识只在服务端做不可逆处理。':'自填昵称按浏览器区分玩家，清除站点数据或换设备会失去原身份。';
+  const extra=edit?'<div class="tools"><button class="plain bad" id="removeRank">删除我的记录</button>'+(me.wx?'<button id="exitWx" class="plain">退出微信身份</button>':'')+'</div>':
+    !pending?'<button class="wx" id="wechatStart">'+(wx?'用微信昵称参加':'微信授权 · 暂未开通')+'</button>':'';
+  const cancel=()=>pending?submit('cancel',{},'load'):render();
+  windowBox(edit?'管理我的记录':pending?'确认微信昵称':'加入排行榜',
+   '<div class="left"><p><label for="playerName">上榜昵称</label></p><input id="playerName" type="text" maxlength="28" autocomplete="off" placeholder="起个昵称，最多 14 个字" value="'+esc(initial)+'">'+
+   '<p class="sub">'+detail+'</p>'+(edit?'':'<p>将记录最高分 '+format(Math.max(best,pending?.best||0))+'</p>')+
+   (edit?'<p class="sub">'+show+'</p>':'<label class="rule"><input type="checkbox" id="rankAgree">'+show+'</label>')+extra+'</div>',
+   [['返回',cancel],[verb,save]],cancel);
+  function save(){
+   const name=$('playerName').value.normalize('NFC').trim();
+   if(!valid(name)){note(nameError);$('playerName').focus();return}
+   if(!edit&&!$('rankAgree').checked){note('请先确认是否参加排行');return}
+   if(edit)submit('rename',{name,key:owner()},'load');
+   else submit('join',{name,score:best,consent:true,wx:!!pending},'join')
+  }
+  $('playerName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save()}};
+  hook('wechatStart',()=>{
+   if(!wx){note('还没有配置微信公众号。请先自填昵称，不会读取微信资料。');return}
+   windowBox('微信授权','<div class="left"><p>微信会向游戏服务返回昵称和身份标识。服务只用标识的加密摘要识别同一个人，昵称可以修改。</p><p>返回后再确认是否公开上榜。未确认的信息最多暂存 10 分钟。</p></div>',
+    [['返回',()=>enroll(false)],['同意并授权',()=>submit('wechat',{consent:true})]],()=>enroll(false))
+  });
+  hook('removeRank',()=>windowBox('删除我的记录？','<p>将删除此身份的昵称和最高分，结束当前对局。删除后无法恢复。</p>',[['取消',render],['确认删除',()=>submit('remove',{key:owner()},'clear')]],render));
+  hook('exitWx',()=>windowBox('退出微信身份？','<p>将结束当前对局并退出，已上榜的记录会保留。</p>',[['取消',render],['退出',()=>submit('logout',{key:owner()},'clear')]],render))
+ }
+ function switchUser(){
+  const {people}=state;
+  windowBox('换人玩','<p class="sub">切换会结束这一局，保留每个人的最高分。</p><div class="list">'+
+   people.map((r,i)=>'<button class="picker" data-p="'+i+'" '+(r.key===owner()?'disabled':'')+'><span>'+esc(r.name)+'</span><i>'+format(r.best)+'</i></button>').join('')+'</div>',
+   [['返回',render],['新玩家',async()=>{await submit('select',{key:''},'switch');enroll(false)}]],render);
+  $('ranks').querySelectorAll('.picker').forEach(b=>b.onclick=()=>submit('select',{key:people[b.dataset.p].key},'switch'))
+ }
+ async function init(){
+  $('chart').onclick=()=>open();
+  const id=requestId;
+  try {
+   const data=await api('me');
+   if(id!==requestId)return;
+   adopt(data);if(state.me&&best>state.me.best)record(best);
+   if(!local&&['#wx-ready','#wx-failed'].includes(location.hash))open()
+  }catch{decorate()}
+ }
+ window.addEventListener('pagehide',()=>flush(true));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush(true)});
+ window.addEventListener('online',()=>{if(!local&&mode==='play')init()});
+ return {init,open,record,flush,finished:false}
+})();
+
 async function boot(){
  makeLogo();bakePaper();fit();syncSound();
  await Promise.all(photos.map(makeSprite));
  buildLadder($('ladder'));newGame(true);
  $('app').style.visibility='visible';
  requestAnimationFrame(frame);
+ ranked.init();
 }
 boot();
 
